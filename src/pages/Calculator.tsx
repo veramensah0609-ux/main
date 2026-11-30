@@ -5,6 +5,10 @@ import { loadDefaults, loadDisciplineSettings, loadFmpApiKey, saveDefaults } fro
 import { computeATR, fetchHistoricalBars, fetchQuote, fetchUpcomingEarnings, type UpcomingEarnings } from '../lib/marketData'
 import { Card, Field, PageHeader, inputCls } from '../components/shared'
 
+function cleanNumber(n: number): string {
+  return n.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+}
+
 export default function Calculator() {
   const defaults = loadDefaults()
   const discipline = loadDisciplineSettings()
@@ -76,22 +80,46 @@ export default function Calculator() {
 
   return (
     <div>
-      <PageHeader title="Calculator" subtitle="Position size from your risk, not a guess" />
+      <PageHeader title="Calculator" subtitle="Plug in your numbers — this tells you how much to buy, and what you stand to win or lose" />
       <div className="px-4 space-y-4">
-        <Card className="p-4">
-          <Field label="Market / symbol (optional)">
+        <Card className="p-4 space-y-4">
+          <h2 className="text-sm font-bold">1. What are you willing to lose?</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Account size ($)">
+              <input className={inputCls} type="number" inputMode="decimal" value={accountSize} onChange={(e) => setAccountSize(e.target.value)} />
+              <p className="text-xs opacity-40 mt-1">Your total trading balance.</p>
+            </Field>
+            <Field label="Risk per trade (%)">
+              <input className={inputCls} type="number" inputMode="decimal" value={riskPercent} onChange={(e) => setRiskPercent(e.target.value)} />
+              <p className="text-xs opacity-40 mt-1">
+                The most you're willing to lose on this <em>one</em> trade if it goes wrong. 1% is a common, conservative choice.
+              </p>
+            </Field>
+          </div>
+        </Card>
+
+        <Card className="p-4 space-y-4">
+          <h2 className="text-sm font-bold">2. Where's your entry and stop-loss?</h2>
+          <p className="text-xs opacity-50">
+            Your <strong>stop-loss</strong> is the price where you admit the trade was wrong and get out. It should sit just past a
+            real level on your chart — a recent low/high, a support or resistance line — not a round number you picked at random.
+            This app can't read your chart for you, but the helper below gives you a data-based starting point to check your own
+            level against.
+          </p>
+
+          <Field label="Market / symbol (optional, for live data below)">
             <input className={inputCls} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="e.g. EURUSD, AAPL" />
           </Field>
 
           {apiKey.trim() ? (
-            <div className="mt-2">
+            <div>
               <button
                 type="button"
                 onClick={handleCheckLiveData}
                 disabled={!market.trim() || liveStatus === 'loading'}
-                className="text-xs font-medium opacity-50 underline underline-offset-2 disabled:opacity-20"
+                className="text-xs font-medium underline underline-offset-2 disabled:opacity-20"
               >
-                {liveStatus === 'loading' ? 'Checking…' : 'Check live price, volatility & earnings'}
+                {liveStatus === 'loading' ? 'Checking…' : "Get this symbol's live price & typical daily move"}
               </button>
 
               {liveStatus === 'error' && (
@@ -119,7 +147,7 @@ export default function Calculator() {
                   {liveAtr != null && (
                     <div className="flex items-center justify-between">
                       <span>
-                        Recent volatility (14d ATR): <span className="font-bold tabular-nums">{liveAtr.toFixed(4)}</span>
+                        Typical daily move (14-day average): <span className="font-bold tabular-nums">{liveAtr.toFixed(4)}</span>
                       </span>
                       <button
                         type="button"
@@ -136,19 +164,19 @@ export default function Calculator() {
                   {liveEarnings && (
                     <p className="viz-root text-xs font-medium" style={{ color: 'var(--status-critical)' }}>
                       ⚠ Earnings for {liveEarnings.symbol} in {liveEarnings.daysAway} day{liveEarnings.daysAway === 1 ? '' : 's'} (
-                      {liveEarnings.date}) — consider waiting.
+                      {liveEarnings.date}) — expect a bigger-than-usual move, consider waiting.
                     </p>
                   )}
                 </div>
               )}
             </div>
           ) : (
-            <p className="text-xs opacity-40 mt-2">
-              Add a free API key in Settings to check live price, volatility, and upcoming earnings for a symbol.
+            <p className="text-xs opacity-40">
+              Add a free API key in Settings to pull a live price and typical daily move for a symbol.
             </p>
           )}
 
-          <div className="flex rounded-xl bg-black/5 dark:bg-white/10 p-1 my-4">
+          <div className="flex rounded-xl bg-black/5 dark:bg-white/10 p-1">
             {(['long', 'short'] as Direction[]).map((d) => (
               <button
                 key={d}
@@ -161,43 +189,44 @@ export default function Calculator() {
               </button>
             ))}
           </div>
+          <p className="text-xs opacity-40 -mt-2">
+            Long = you make money if the price goes <strong>up</strong>. Short = you make money if it goes <strong>down</strong>.
+          </p>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Account size ($)">
-              <input className={inputCls} type="number" inputMode="decimal" value={accountSize} onChange={(e) => setAccountSize(e.target.value)} />
-            </Field>
-            <Field label="Risk per trade (%)">
-              <input className={inputCls} type="number" inputMode="decimal" value={riskPercent} onChange={(e) => setRiskPercent(e.target.value)} />
-            </Field>
             <Field label="Entry price">
               <input className={inputCls} type="number" inputMode="decimal" value={entry} onChange={(e) => setEntry(e.target.value)} />
+              <p className="text-xs opacity-40 mt-1">The price you plan to buy (or sell, for a short) at.</p>
             </Field>
-            <Field label="Stop price">
+            <Field label="Stop-loss price">
               <input className={inputCls} type="number" inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} />
-            </Field>
-            <Field label="Reward multiple (R)">
-              <input className={inputCls} type="number" inputMode="decimal" value={rewardMultiple} onChange={(e) => setRewardMultiple(e.target.value)} />
+              <p className="text-xs opacity-40 mt-1">Where you'll exit if it goes wrong. Below entry for a long, above for a short.</p>
             </Field>
           </div>
 
-          <div className="mt-4">
+          <div>
             <button
               type="button"
               onClick={() => setShowStopHelper((v) => !v)}
-              className="text-xs font-medium opacity-50 underline underline-offset-2"
+              className="text-xs font-medium underline underline-offset-2"
             >
-              {showStopHelper ? 'Hide' : '+'} Suggest stop (volatility-based)
+              {showStopHelper ? 'Hide' : 'Still not sure where to put your stop? Tap here →'}
             </button>
             {showStopHelper && (
               <div className="mt-3 rounded-xl bg-black/5 dark:bg-white/10 p-3 space-y-3">
                 <p className="text-xs opacity-50">
-                  Suggested — verify against your own chart. Not a substitute for a real invalidation point.
+                  This gives you a starting point based on volatility, not a real technical level — always check it against your
+                  own chart before using it.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Recent range / ATR">
+                  <Field label="Typical daily move">
                     <input className={inputCls} type="number" inputMode="decimal" value={atrValue} onChange={(e) => setAtrValue(e.target.value)} />
+                    <p className="text-xs opacity-40 mt-1">
+                      How far this market typically moves in a day (sometimes called "ATR"). Use the live lookup above to fill
+                      this in automatically.
+                    </p>
                   </Field>
-                  <Field label="Multiplier">
+                  <Field label="Buffer (× daily move)">
                     <input
                       className={inputCls}
                       type="number"
@@ -205,12 +234,15 @@ export default function Calculator() {
                       value={atrMultiplier}
                       onChange={(e) => setAtrMultiplier(e.target.value)}
                     />
+                    <p className="text-xs opacity-40 mt-1">
+                      How many days' worth of movement to leave as a buffer. Higher = a wider, safer stop but a smaller position.
+                    </p>
                   </Field>
                 </div>
                 {atrSuggestedStop != null ? (
                   <div className="flex items-center justify-between">
                     <span className="text-sm">
-                      Suggested stop: <span className="font-bold tabular-nums">{atrSuggestedStop.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
+                      Starting-point stop: <span className="font-bold tabular-nums">{cleanNumber(atrSuggestedStop)}</span>
                     </span>
                     <button
                       type="button"
@@ -221,11 +253,22 @@ export default function Calculator() {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-xs opacity-50">Enter an entry price above and a range/ATR value to see a suggestion.</p>
+                  <p className="text-xs opacity-50">Enter an entry price above and a typical-daily-move value to see a suggestion.</p>
                 )}
               </div>
             )}
           </div>
+        </Card>
+
+        <Card className="p-4 space-y-4">
+          <h2 className="text-sm font-bold">3. How big is your target?</h2>
+          <Field label="Target size (multiple of your risk)">
+            <input className={inputCls} type="number" inputMode="decimal" value={rewardMultiple} onChange={(e) => setRewardMultiple(e.target.value)} />
+          </Field>
+          <p className="text-xs opacity-50 -mt-2">
+            How many times your risk you're aiming to make back — sometimes called an "R multiple." A value of 2 means: if
+            you're risking $100 on this trade, your target aims for a $200 profit, twice what you risked.
+          </p>
         </Card>
 
         {!result.valid && result.error && (
@@ -235,11 +278,20 @@ export default function Calculator() {
         )}
 
         {result.valid && (
-          <Card className="p-4 space-y-3">
-            <Row label="Shares / units to trade" value={result.shares.toLocaleString()} big />
-            <Row label="Dollar risk at this size" value={`$${(result.shares * result.perUnitRisk).toFixed(2)}`} />
-            <Row label={`Take profit (${rewardMultiple || 2}:1)`} value={result.target.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')} />
-            <Row label="Potential profit at target" value={`$${result.potentialProfit.toFixed(2)}`} tone="green" />
+          <Card className="p-4 space-y-4">
+            <p className="text-sm leading-relaxed">
+              <strong>In plain terms:</strong> {direction === 'long' ? 'buy' : 'short'} <strong>{result.shares.toLocaleString()}</strong>{' '}
+              {market.trim() ? `shares/units of ${market.trim()}` : 'shares/units'} at <strong>{entry}</strong>. If it hits your stop
+              at <strong>{stop}</strong>, you lose <strong>${(result.shares * result.perUnitRisk).toFixed(2)}</strong> ({riskPercent}%
+              of your account). If it hits your target at <strong>{cleanNumber(result.target)}</strong>, you make{' '}
+              <strong>${result.potentialProfit.toFixed(2)}</strong>.
+            </p>
+            <div className="space-y-3 pt-2 border-t border-black/5 dark:border-white/10">
+              <Row label="Shares / units to buy" value={result.shares.toLocaleString()} big />
+              <Row label="Dollar risk at this size" value={`$${(result.shares * result.perUnitRisk).toFixed(2)}`} />
+              <Row label="Take-profit price" value={cleanNumber(result.target)} />
+              <Row label="Potential profit at target" value={`$${result.potentialProfit.toFixed(2)}`} tone="green" />
+            </div>
           </Card>
         )}
       </div>

@@ -193,7 +193,7 @@ export default function NewTrade() {
                 disabled={!market.trim() || liveStatus === 'loading'}
                 className="text-xs font-medium opacity-50 underline underline-offset-2 disabled:opacity-20"
               >
-                {liveStatus === 'loading' ? 'Checking…' : 'Check live price, volatility & earnings'}
+                {liveStatus === 'loading' ? 'Checking…' : "Get this symbol's live price & typical daily move"}
               </button>
 
               {liveStatus === 'error' && (
@@ -221,7 +221,7 @@ export default function NewTrade() {
                   {liveAtr != null && (
                     <div className="flex items-center justify-between">
                       <span>
-                        Recent volatility (14d ATR): <span className="font-bold tabular-nums">{liveAtr.toFixed(4)}</span>
+                        Typical daily move (14-day average): <span className="font-bold tabular-nums">{liveAtr.toFixed(4)}</span>
                       </span>
                       <button
                         type="button"
@@ -246,7 +246,7 @@ export default function NewTrade() {
             </div>
           ) : (
             <p className="text-xs opacity-40">
-              Add a free API key in Settings to check live price, volatility, and upcoming earnings for this symbol.
+              Add a free API key in Settings to pull a live price and typical daily move for this symbol.
             </p>
           )}
 
@@ -268,17 +268,20 @@ export default function NewTrade() {
             <Field label="Account size ($)">
               <input className={inputCls} type="number" inputMode="decimal" value={accountSize} onChange={(e) => setAccountSize(e.target.value)} />
             </Field>
-            <Field label="Risk (%)">
+            <Field label="Risk per trade (%)">
               <input className={inputCls} type="number" inputMode="decimal" value={riskPercent} onChange={(e) => setRiskPercent(e.target.value)} />
+              <p className="text-xs opacity-40 mt-1">Most you're OK losing on this one trade.</p>
             </Field>
             <Field label="Entry price">
               <input className={inputCls} type="number" inputMode="decimal" value={entry} onChange={(e) => setEntry(e.target.value)} />
             </Field>
-            <Field label="Stop price">
+            <Field label="Stop-loss price">
               <input className={inputCls} type="number" inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} />
+              <p className="text-xs opacity-40 mt-1">Where you'll exit if it goes wrong.</p>
             </Field>
-            <Field label="Reward multiple (R)">
+            <Field label="Target size (× risk)">
               <input className={inputCls} type="number" inputMode="decimal" value={rewardMultiple} onChange={(e) => setRewardMultiple(e.target.value)} />
+              <p className="text-xs opacity-40 mt-1">2 = aim to make double what you're risking.</p>
             </Field>
             <Field label="Fees / commission ($)">
               <input className={inputCls} type="number" inputMode="decimal" value={fees} onChange={(e) => setFees(e.target.value)} />
@@ -291,18 +294,19 @@ export default function NewTrade() {
               onClick={() => setShowStopHelper((v) => !v)}
               className="text-xs font-medium opacity-50 underline underline-offset-2"
             >
-              {showStopHelper ? 'Hide' : '+'} Suggest stop (volatility-based)
+              {showStopHelper ? 'Hide' : 'Still not sure where to put your stop? Tap here →'}
             </button>
             {showStopHelper && (
               <div className="mt-3 rounded-xl bg-black/5 dark:bg-white/10 p-3 space-y-3">
                 <p className="text-xs opacity-50">
-                  Suggested — verify against your own chart. Not a substitute for a real invalidation point.
+                  This gives you a starting point based on volatility, not a real technical level — always check it against your
+                  own chart before using it.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Recent range / ATR">
+                  <Field label="Typical daily move">
                     <input className={inputCls} type="number" inputMode="decimal" value={atrValue} onChange={(e) => setAtrValue(e.target.value)} />
                   </Field>
-                  <Field label="Multiplier">
+                  <Field label="Buffer (× daily move)">
                     <input
                       className={inputCls}
                       type="number"
@@ -315,7 +319,7 @@ export default function NewTrade() {
                 {atrSuggestedStop != null ? (
                   <div className="flex items-center justify-between">
                     <span className="text-sm">
-                      Suggested stop: <span className="font-bold tabular-nums">{atrSuggestedStop.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
+                      Starting-point stop: <span className="font-bold tabular-nums">{atrSuggestedStop.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
                     </span>
                     <button
                       type="button"
@@ -326,7 +330,7 @@ export default function NewTrade() {
                     </button>
                   </div>
                 ) : (
-                  <p className="text-xs opacity-50">Enter an entry price above and a range/ATR value to see a suggestion.</p>
+                  <p className="text-xs opacity-50">Enter an entry price above and a typical-daily-move value to see a suggestion.</p>
                 )}
               </div>
             )}
@@ -335,8 +339,13 @@ export default function NewTrade() {
           {!result.valid && result.error && <p className="text-sm text-amber-600 dark:text-amber-400">{result.error}</p>}
 
           {result.valid && (
-            <div className="rounded-xl bg-black/5 dark:bg-white/10 p-3 text-sm space-y-1.5">
-              <div className="flex justify-between">
+            <div className="rounded-xl bg-black/5 dark:bg-white/10 p-3 text-sm space-y-3">
+              <p className="opacity-70 leading-relaxed">
+                {direction === 'long' ? 'Buy' : 'Short'} <strong>{result.shares.toLocaleString()}</strong> at <strong>{entry}</strong>.
+                Lose <strong>${(result.shares * result.perUnitRisk).toFixed(2)}</strong> at your stop, make{' '}
+                <strong>${result.potentialProfit.toFixed(2)}</strong> at your target.
+              </p>
+              <div className="flex justify-between pt-2 border-t border-black/5 dark:border-white/10">
                 <span className="opacity-50">Shares / units</span>
                 <span className="font-bold tabular-nums">{result.shares.toLocaleString()}</span>
               </div>
@@ -345,7 +354,7 @@ export default function NewTrade() {
                 <span className="font-bold tabular-nums">${(result.shares * result.perUnitRisk).toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="opacity-50">Take profit</span>
+                <span className="opacity-50">Take-profit price</span>
                 <span className="font-bold tabular-nums">{result.target.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
               </div>
             </div>
