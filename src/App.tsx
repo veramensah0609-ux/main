@@ -6,6 +6,8 @@ import Journal from './pages/Journal'
 import Calculator from './pages/Calculator'
 import NewTrade from './pages/NewTrade'
 import TradeDetail from './pages/TradeDetail'
+import Settings from './pages/Settings'
+import WeeklyReview from './pages/WeeklyReview'
 
 export default function App() {
   return (
@@ -18,6 +20,8 @@ export default function App() {
             <Route path="/calculator" element={<Calculator />} />
             <Route path="/new" element={<NewTrade />} />
             <Route path="/trade/:id" element={<TradeDetail />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/weekly-review" element={<WeeklyReview />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

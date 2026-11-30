@@ -27,10 +27,24 @@ npm run dev
 - **Tags**: trades can be tagged with a setup (free text with suggestions), a session (London/NY/Tokyo/Other), and a timeframe at entry.
 - **Dashboard**: win rate, profit factor, avg win vs avg loss, avg R-multiple, and total P/L as stat tiles; an equity curve (cumulative P/L over closed trades) with hover tooltip and max drawdown; win-rate/avg-R breakdowns by session, setup, and timeframe so patterns like "I only win in the NY session" become visible once you have enough closed trades.
 
-## Roadmap (not built yet)
+## What's built (Phase 3 — discipline protections)
 
-**Phase 3 — discipline protections:** daily loss limit lockout, cooldown after 2 losses in a row, rules-broken counter, emotion tag per trade.
+- **Daily loss limit**: configurable % of account (default 3%). Once today's realized loss hits it, new-trade entry is locked until the next calendar day — you can still view Dashboard/Journal and close open trades.
+- **Cooldown after N losses in a row** (default 2): locks new entries for the rest of the day to stop revenge trading.
+- **Rules-broken tracking**: closing a trade asks "did you follow your plan?" — Dashboard shows your rules-followed % and the total P/L of trades where you didn't.
+- **Emotion tag per trade** (calm, rushed, fearful, FOMO) at entry, with a win-rate/avg-R breakdown by emotion on the Dashboard.
+- **Settings page**: daily loss limit %, cooldown count, graduation targets, and the default ATR multiplier are all configurable here (gear icon in the bottom nav).
 
-**Phase 4 — extras:** economic calendar alerts, fee/spread tracker, chart screenshots per trade, weekly review page, a "ready for real money" graduation check (100 trades, positive avg R, 90%+ rules followed, drawdown under a limit).
+## What's built (Phase 4 — extras, minus news calendar)
 
-Build these incrementally — Phase 1 alone is enough to start using for position sizing and journaling discipline; Phase 2 is what tells you if your trading actually works.
+- **Suggested stop (volatility-based)**: an optional, collapsed-by-default helper on the New Trade form — enter your own recent range/ATR and a multiplier, and it suggests a stop distance you can accept or ignore. It's explicitly labeled "verify against your own chart" — it never pretends to replace real technical analysis (the checklist still requires a real invalidation point).
+- **Fee/spread tracker**: a fees field per trade; Trade Detail and the Dashboard show both gross P/L and net P/L (after fees).
+- **Screenshot attach**: attach, replace, or remove one chart screenshot per trade, stored locally in IndexedDB.
+- **Weekly review page**: best and worst trade (by R-multiple) for the current Mon–Sun week, plus a saved "lesson learned" note — linked from the Dashboard.
+- **Real-money graduation check**: a Dashboard card showing pass/fail against trades logged, average R, rules-followed %, and max drawdown (all targets configurable in Settings), with an overall Ready / Not yet banner.
+
+## Not built yet
+
+**Economic calendar / news alerts** (the rest of Phase 4's item 12): blocked on picking and verifying a market-data API with a genuine free tier for economic events — current candidates (Finnhub, Financial Modeling Prep) have ambiguous or paid-gated calendar endpoints, so this needs a verified key before wiring it up.
+
+Build these incrementally — Phase 1 alone is enough to start using for position sizing and journaling discipline; Phase 2 is what tells you if your trading actually works; Phase 3 is what stops you from blowing it up on a bad day.

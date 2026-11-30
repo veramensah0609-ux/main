@@ -12,6 +12,15 @@ export const SESSIONS: { value: Session; label: string }[] = [
 
 export const TIMEFRAMES = ['M5', 'M15', 'H1', 'H4', 'D1']
 
+export type Emotion = 'calm' | 'rushed' | 'fearful' | 'fomo'
+
+export const EMOTIONS: { value: Emotion; label: string }[] = [
+  { value: 'calm', label: 'Calm' },
+  { value: 'rushed', label: 'Rushed' },
+  { value: 'fearful', label: 'Fearful' },
+  { value: 'fomo', label: 'FOMO' },
+]
+
 export interface ChecklistAnswers {
   trendChecked: boolean
   stopSet: boolean
@@ -35,10 +44,13 @@ export interface Trade {
   setupTag: string | null
   session: Session | null
   timeframe: string | null
+  emotion: Emotion | null
+  fees: number
   status: TradeStatus
   result: TradeResult | null
   exitPrice: number | null
   pnl: number | null
   rMultiple: number | null
+  followedPlan: boolean | null
   closedAt: string | null
 }

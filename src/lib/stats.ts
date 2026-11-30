@@ -1,4 +1,5 @@
 import type { Trade } from './types'
+import type { DisciplineSettings } from './settings'
 
 export interface EquityPoint {
   tradeId: string
@@ -97,4 +98,105 @@ export function breakdownBy(trades: Trade[], keyFn: (t: Trade) => string | null 
       }
     })
     .sort((a, b) => b.count - a.count)
+}
+
+function isLocalToday(dateISO: string): boolean {
+  const d = new Date(dateISO)
+  const now = new Date()
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+}
+
+export function netPnl(trades: Trade[]): number {
+  const closed = trades.filter((t) => t.status === 'closed' && t.pnl != null)
+  const grossPnl = closed.reduce((sum, t) => sum + (t.pnl ?? 0), 0)
+  const totalFees = closed.reduce((sum, t) => sum + (t.fees ?? 0), 0)
+  return grossPnl - totalFees
+}
+
+export function rulesFollowedPercent(trades: Trade[]): number | null {
+  const answered = trades.filter((t) => t.status === 'closed' && t.followedPlan != null)
+  if (answered.length === 0) return null
+  const followed = answered.filter((t) => t.followedPlan === true).length
+  return (followed / answered.length) * 100
+}
+
+export function brokenPlanPnl(trades: Trade[]): number {
+  return trades.filter((t) => t.status === 'closed' && t.followedPlan === false).reduce((sum, t) => sum + (t.pnl ?? 0), 0)
+}
+
+export function todaysRealizedPnl(trades: Trade[]): number {
+  return trades
+    .filter((t) => t.status === 'closed' && t.pnl != null && t.closedAt != null && isLocalToday(t.closedAt))
+    .reduce((sum, t) => sum + (t.pnl ?? 0), 0)
+}
+
+export interface LockoutState {
+  locked: boolean
+  reason: 'daily-loss-limit' | 'cooldown' | null
+  todaysLoss: number
+  dailyLossLimit: number
+}
+
+export function getLockoutState(trades: Trade[], settings: DisciplineSettings, accountSize: number): LockoutState {
+  const todaysPnl = todaysRealizedPnl(trades)
+  const dailyLossLimit = accountSize * (settings.dailyLossLimitPercent / 100)
+
+  if (todaysPnl <= -dailyLossLimit && dailyLossLimit > 0) {
+    return { locked: true, reason: 'daily-loss-limit', todaysLoss: -todaysPnl, dailyLossLimit }
+  }
+
+  const closed = trades
+    .filter((t) => t.status === 'closed' && t.closedAt != null)
+    .sort((a, b) => (b.closedAt as string).localeCompare(a.closedAt as string))
+  const recent = closed.slice(0, settings.cooldownLossCount)
+  const allLosses = recent.length === settings.cooldownLossCount && recent.every((t) => t.result === 'loss')
+  const mostRecentIsToday = recent.length > 0 && isLocalToday(recent[0].closedAt as string)
+
+  if (allLosses && mostRecentIsToday) {
+    return { locked: true, reason: 'cooldown', todaysLoss: -todaysPnl, dailyLossLimit }
+  }
+
+  return { locked: false, reason: null, todaysLoss: -todaysPnl, dailyLossLimit }
+}
+
+export interface GraduationCheck {
+  ready: boolean
+  tradesOk: boolean
+  avgROk: boolean
+  rulesOk: boolean
+  drawdownOk: boolean
+  closedTrades: number
+  tradesTarget: number
+  avgR: number | null
+  rulesFollowedPct: number | null
+  rulesTarget: number
+  drawdownPercent: number
+  drawdownLimitPercent: number
+}
+
+// Drawdown is measured against the account size currently set in the calculator defaults,
+// since trades can be logged against different hypothetical account sizes over time and
+// that's the one number the user actively keeps current.
+export function evaluateGraduation(trades: Trade[], stats: Stats, settings: DisciplineSettings, referenceAccountSize: number): GraduationCheck {
+  const tradesOk = stats.closedTrades >= settings.graduationTradesTarget
+  const avgROk = stats.avgR != null && stats.avgR > 0
+  const rulesPct = rulesFollowedPercent(trades)
+  const rulesOk = rulesPct != null && rulesPct >= settings.rulesFollowedTargetPercent
+  const drawdownPercent = referenceAccountSize > 0 ? (stats.maxDrawdown / referenceAccountSize) * 100 : 0
+  const drawdownOk = drawdownPercent <= settings.graduationDrawdownLimitPercent
+
+  return {
+    ready: tradesOk && avgROk && rulesOk && drawdownOk,
+    tradesOk,
+    avgROk,
+    rulesOk,
+    drawdownOk,
+    closedTrades: stats.closedTrades,
+    tradesTarget: settings.graduationTradesTarget,
+    avgR: stats.avgR,
+    rulesFollowedPct: rulesPct,
+    rulesTarget: settings.rulesFollowedTargetPercent,
+    drawdownPercent,
+    drawdownLimitPercent: settings.graduationDrawdownLimitPercent,
+  }
 }

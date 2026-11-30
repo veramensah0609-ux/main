@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import type { TradeResult } from '../lib/types'
 import { calcPnl, calcRMultiple } from '../lib/calc'
+import { deleteScreenshot, getScreenshot, putScreenshot } from '../lib/db'
 import { useTrades } from '../contexts/TradesContext'
 import { Badge, Card, Field, PageHeader, inputCls } from '../components/shared'
 
@@ -13,7 +14,25 @@ export default function TradeDetail() {
   const trade = trades.find((t) => t.id === id)
 
   const [exitPrice, setExitPrice] = useState('')
+  const [followedPlan, setFollowedPlan] = useState<boolean | null>(null)
   const [closing, setClosing] = useState(false)
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!trade) return
+    let url: string | null = null
+    getScreenshot(trade.id).then((blob) => {
+      if (blob) {
+        url = URL.createObjectURL(blob)
+        setScreenshotUrl(url)
+      } else {
+        setScreenshotUrl(null)
+      }
+    })
+    return () => {
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [trade])
 
   if (!trade) {
     return (
@@ -50,9 +69,23 @@ export default function TradeDetail() {
       pnl,
       rMultiple,
       result: previewResult,
+      followedPlan,
       closedAt: new Date().toISOString(),
     })
     setClosing(false)
+  }
+
+  const handleScreenshotChange = async (file: File | null) => {
+    if (!file) return
+    await putScreenshot(trade.id, file)
+    if (screenshotUrl) URL.revokeObjectURL(screenshotUrl)
+    setScreenshotUrl(URL.createObjectURL(file))
+  }
+
+  const handleScreenshotRemove = async () => {
+    await deleteScreenshot(trade.id)
+    if (screenshotUrl) URL.revokeObjectURL(screenshotUrl)
+    setScreenshotUrl(null)
   }
 
   const handleDelete = async () => {
@@ -75,11 +108,12 @@ export default function TradeDetail() {
             )}
           </div>
 
-          {(trade.setupTag || trade.session || trade.timeframe) && (
+          {(trade.setupTag || trade.session || trade.timeframe || trade.emotion) && (
             <div className="flex flex-wrap gap-1.5">
               {trade.setupTag && <Badge>{trade.setupTag}</Badge>}
               {trade.session && <Badge>{trade.session.toUpperCase()}</Badge>}
               {trade.timeframe && <Badge>{trade.timeframe}</Badge>}
+              {trade.emotion && <Badge tone="amber">{trade.emotion.toUpperCase()}</Badge>}
             </div>
           )}
 
@@ -88,11 +122,19 @@ export default function TradeDetail() {
           <Detail label="Target" value={trade.target} />
           <Detail label="Shares / units" value={trade.shares} />
           <Detail label="Dollar risk" value={`$${trade.dollarRisk.toFixed(2)}`} />
+          {trade.fees > 0 && <Detail label="Fees" value={`$${trade.fees.toFixed(2)}`} />}
 
           {trade.status === 'closed' && (
             <>
               <Detail label="Exit price" value={trade.exitPrice ?? '—'} />
-              <Detail label="P/L" value={`${(trade.pnl ?? 0) >= 0 ? '+' : ''}$${(trade.pnl ?? 0).toFixed(2)}`} tone={(trade.pnl ?? 0) >= 0 ? 'green' : 'red'} />
+              <Detail label="P/L (gross)" value={`${(trade.pnl ?? 0) >= 0 ? '+' : ''}$${(trade.pnl ?? 0).toFixed(2)}`} tone={(trade.pnl ?? 0) >= 0 ? 'green' : 'red'} />
+              {trade.fees > 0 && (
+                <Detail
+                  label="Net P/L (after fees)"
+                  value={`${(trade.pnl ?? 0) - trade.fees >= 0 ? '+' : ''}$${((trade.pnl ?? 0) - trade.fees).toFixed(2)}`}
+                  tone={(trade.pnl ?? 0) - trade.fees >= 0 ? 'green' : 'red'}
+                />
+              )}
               <Detail label="R-multiple" value={`${(trade.rMultiple ?? 0) >= 0 ? '+' : ''}${(trade.rMultiple ?? 0).toFixed(2)}R`} />
             </>
           )}
@@ -113,6 +155,39 @@ export default function TradeDetail() {
             <ChecklistLine label="No news soon" checked={trade.checklist.noNewsSoon} />
             <ChecklistLine label="Risk ≤ 1%" checked={trade.riskPercent > 0 && trade.riskPercent <= 1} />
           </div>
+          {trade.status === 'closed' && trade.followedPlan != null && (
+            <div className="mt-2 pt-2 border-t border-black/5 dark:border-white/10">
+              <ChecklistLine label="Followed plan on this trade" checked={trade.followedPlan} />
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-4 space-y-3">
+          <h2 className="text-xs font-semibold opacity-50">Screenshot</h2>
+          {screenshotUrl ? (
+            <div className="space-y-2">
+              <img src={screenshotUrl} alt="Chart screenshot" className="rounded-xl w-full" />
+              <div className="flex gap-2">
+                <label className="flex-1 text-center py-2 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold cursor-pointer">
+                  Replace
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleScreenshotChange(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+                <button onClick={handleScreenshotRemove} className="flex-1 py-2 rounded-xl bg-red-500/10 text-red-500 text-xs font-semibold">
+                  Remove
+                </button>
+              </div>
+            </div>
+          ) : (
+            <label className="block text-center py-3 rounded-xl bg-black/5 dark:bg-white/10 text-sm font-medium cursor-pointer">
+              Attach a chart screenshot
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => handleScreenshotChange(e.target.files?.[0] ?? null)} />
+            </label>
+          )}
         </Card>
 
         {trade.status === 'open' && (
@@ -127,6 +202,28 @@ export default function TradeDetail() {
                 <Badge tone={previewResult === 'win' ? 'green' : previewResult === 'loss' ? 'red' : 'neutral'}>{previewResult.toUpperCase()}</Badge>
               </p>
             )}
+            <Field label="Did you follow your plan on this trade?">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFollowedPlan(true)}
+                  className={`flex-1 py-2 rounded-xl text-sm font-semibold transition ${
+                    followedPlan === true ? 'bg-emerald-600 text-white' : 'bg-black/5 dark:bg-white/10 opacity-60'
+                  }`}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFollowedPlan(false)}
+                  className={`flex-1 py-2 rounded-xl text-sm font-semibold transition ${
+                    followedPlan === false ? 'bg-red-500 text-white' : 'bg-black/5 dark:bg-white/10 opacity-60'
+                  }`}
+                >
+                  No
+                </button>
+              </div>
+            </Field>
             <button
               onClick={handleClose}
               disabled={!(Number(exitPrice) > 0) || closing}

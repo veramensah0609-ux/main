@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { ChecklistAnswers, Direction, Session, Trade } from '../lib/types'
-import { SESSIONS, TIMEFRAMES } from '../lib/types'
+import type { ChecklistAnswers, Direction, Emotion, Session, Trade } from '../lib/types'
+import { EMOTIONS, SESSIONS, TIMEFRAMES } from '../lib/types'
 import { calcPositionSize } from '../lib/calc'
-import { loadDefaults, saveDefaults } from '../lib/settings'
+import { loadDefaults, loadDisciplineSettings, saveDefaults } from '../lib/settings'
+import { getLockoutState } from '../lib/stats'
+import { putScreenshot } from '../lib/db'
 import { useTrades } from '../contexts/TradesContext'
 import { Card, Field, PageHeader, inputCls } from '../components/shared'
 
@@ -12,8 +14,9 @@ const SETUP_SUGGESTIONS = ['Breakout', 'Pullback', 'Reversal', 'Range', 'Trend-f
 
 export default function NewTrade() {
   const navigate = useNavigate()
-  const { addTrade } = useTrades()
+  const { trades, addTrade } = useTrades()
   const defaults = loadDefaults()
+  const discipline = loadDisciplineSettings()
 
   const [market, setMarket] = useState('')
   const [direction, setDirection] = useState<Direction>('long')
@@ -22,12 +25,29 @@ export default function NewTrade() {
   const [rewardMultiple, setRewardMultiple] = useState(String(defaults.rewardMultiple))
   const [entry, setEntry] = useState('')
   const [stop, setStop] = useState('')
+  const [fees, setFees] = useState('0')
   const [note, setNote] = useState('')
   const [setupTag, setSetupTag] = useState('')
   const [session, setSession] = useState<Session | null>(null)
   const [timeframe, setTimeframe] = useState<string | null>(null)
+  const [emotion, setEmotion] = useState<Emotion | null>(null)
   const [checklist, setChecklist] = useState<ChecklistAnswers>({ trendChecked: false, stopSet: false, noNewsSoon: false })
   const [saving, setSaving] = useState(false)
+
+  const [showStopHelper, setShowStopHelper] = useState(false)
+  const [atrValue, setAtrValue] = useState('')
+  const [atrMultiplier, setAtrMultiplier] = useState(String(discipline.atrMultiplier))
+
+  const [screenshotFile, setScreenshotFile] = useState<File | null>(null)
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null)
+
+  const lockout = getLockoutState(trades, discipline, Number(accountSize) || defaults.accountSize)
+
+  useEffect(() => {
+    return () => {
+      if (screenshotPreview) URL.revokeObjectURL(screenshotPreview)
+    }
+  }, [screenshotPreview])
 
   const result = calcPositionSize({
     accountSize: Number(accountSize),
@@ -72,17 +92,54 @@ export default function NewTrade() {
       setupTag: setupTag.trim() || null,
       session,
       timeframe,
+      emotion,
+      fees: Number(fees) || 0,
       status: 'open',
       result: null,
       exitPrice: null,
       pnl: null,
       rMultiple: null,
+      followedPlan: null,
       closedAt: null,
     }
 
     await addTrade(trade)
+    if (screenshotFile) await putScreenshot(trade.id, screenshotFile)
     setSaving(false)
     navigate('/')
+  }
+
+  function handleScreenshotChange(file: File | null) {
+    if (screenshotPreview) URL.revokeObjectURL(screenshotPreview)
+    setScreenshotFile(file)
+    setScreenshotPreview(file ? URL.createObjectURL(file) : null)
+  }
+
+  const atrSuggestedStop =
+    entry && atrValue && Number(atrValue) > 0
+      ? direction === 'long'
+        ? Number(entry) - Number(atrValue) * (Number(atrMultiplier) || 1.5)
+        : Number(entry) + Number(atrValue) * (Number(atrMultiplier) || 1.5)
+      : null
+
+  if (lockout.locked) {
+    return (
+      <div>
+        <PageHeader title="New trade" />
+        <div className="px-4">
+          <Card className="p-4 space-y-2 viz-root" style={{ border: '1px solid var(--status-critical)' }}>
+            <h2 className="text-sm font-bold" style={{ color: 'var(--status-critical)' }}>
+              {lockout.reason === 'daily-loss-limit' ? 'Daily loss limit hit' : 'Cooldown active'}
+            </h2>
+            <p className="text-sm opacity-70">
+              {lockout.reason === 'daily-loss-limit'
+                ? `You're down $${lockout.todaysLoss.toFixed(2)} today, at or past your ${discipline.dailyLossLimitPercent}% daily limit ($${lockout.dailyLossLimit.toFixed(2)}). New entries are locked until tomorrow.`
+                : `Your last ${discipline.cooldownLossCount} trades in a row were losses. New entries are locked for the rest of today to stop revenge trading — it resets tomorrow.`}
+            </p>
+          </Card>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -124,6 +181,56 @@ export default function NewTrade() {
             <Field label="Reward multiple (R)">
               <input className={inputCls} type="number" inputMode="decimal" value={rewardMultiple} onChange={(e) => setRewardMultiple(e.target.value)} />
             </Field>
+            <Field label="Fees / commission ($)">
+              <input className={inputCls} type="number" inputMode="decimal" value={fees} onChange={(e) => setFees(e.target.value)} />
+            </Field>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowStopHelper((v) => !v)}
+              className="text-xs font-medium opacity-50 underline underline-offset-2"
+            >
+              {showStopHelper ? 'Hide' : '+'} Suggest stop (volatility-based)
+            </button>
+            {showStopHelper && (
+              <div className="mt-3 rounded-xl bg-black/5 dark:bg-white/10 p-3 space-y-3">
+                <p className="text-xs opacity-50">
+                  Suggested — verify against your own chart. Not a substitute for a real invalidation point.
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Recent range / ATR">
+                    <input className={inputCls} type="number" inputMode="decimal" value={atrValue} onChange={(e) => setAtrValue(e.target.value)} />
+                  </Field>
+                  <Field label="Multiplier">
+                    <input
+                      className={inputCls}
+                      type="number"
+                      inputMode="decimal"
+                      value={atrMultiplier}
+                      onChange={(e) => setAtrMultiplier(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                {atrSuggestedStop != null ? (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">
+                      Suggested stop: <span className="font-bold tabular-nums">{atrSuggestedStop.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStop(String(atrSuggestedStop))}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                    >
+                      Use this stop
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-xs opacity-50">Enter an entry price above and a range/ATR value to see a suggestion.</p>
+                )}
+              </div>
+            )}
           </div>
 
           {!result.valid && result.error && <p className="text-sm text-amber-600 dark:text-amber-400">{result.error}</p>}
@@ -200,6 +307,27 @@ export default function NewTrade() {
               ))}
             </div>
           </Field>
+
+          <Field label="How are you feeling?">
+            <div className="flex flex-wrap gap-1.5">
+              {EMOTIONS.map((e) => (
+                <Chip key={e.value} active={emotion === e.value} onClick={() => setEmotion(emotion === e.value ? null : e.value)}>
+                  {e.label}
+                </Chip>
+              ))}
+            </div>
+          </Field>
+        </Card>
+
+        <Card className="p-4 space-y-3">
+          <h2 className="text-sm font-bold">Screenshot (optional)</h2>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => handleScreenshotChange(e.target.files?.[0] ?? null)}
+            className="text-sm file:mr-3 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-black/5 dark:file:bg-white/10"
+          />
+          {screenshotPreview && <img src={screenshotPreview} alt="Chart screenshot preview" className="mt-2 rounded-xl max-h-48 w-auto" />}
         </Card>
 
         <Card className="p-4 space-y-3">
