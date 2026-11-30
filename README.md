@@ -22,12 +22,15 @@ npm run dev
 - **Journal**: list of all trades with status (open/closed, win/loss) and your note.
 - **Trade detail**: close a trade with an exit price — P/L and R-multiple are computed automatically.
 
-## Roadmap (not built yet)
+## What's built (Phase 2)
 
-**Phase 2 — stats:** win rate / avg win vs avg loss / profit factor dashboard, equity curve + max drawdown, tags (setup, session, timeframe).
+- **Tags**: trades can be tagged with a setup (free text with suggestions), a session (London/NY/Tokyo/Other), and a timeframe at entry.
+- **Dashboard**: win rate, profit factor, avg win vs avg loss, avg R-multiple, and total P/L as stat tiles; an equity curve (cumulative P/L over closed trades) with hover tooltip and max drawdown; win-rate/avg-R breakdowns by session, setup, and timeframe so patterns like "I only win in the NY session" become visible once you have enough closed trades.
+
+## Roadmap (not built yet)
 
 **Phase 3 — discipline protections:** daily loss limit lockout, cooldown after 2 losses in a row, rules-broken counter, emotion tag per trade.
 
 **Phase 4 — extras:** economic calendar alerts, fee/spread tracker, chart screenshots per trade, weekly review page, a "ready for real money" graduation check (100 trades, positive avg R, 90%+ rules followed, drawdown under a limit).
 
-Build these incrementally — Phase 1 alone is enough to start using for position sizing and journaling discipline.
+Build these incrementally — Phase 1 alone is enough to start using for position sizing and journaling discipline; Phase 2 is what tells you if your trading actually works.
