@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import type { ChecklistAnswers, Direction, Emotion, Session, Trade } from '../lib/types'
 import { EMOTIONS, SESSIONS, TIMEFRAMES } from '../lib/types'
 import { calcPositionSize } from '../lib/calc'
-import { loadDefaults, loadDisciplineSettings, saveDefaults } from '../lib/settings'
+import { loadDefaults, loadDisciplineSettings, loadFmpApiKey, saveDefaults } from '../lib/settings'
 import { getLockoutState } from '../lib/stats'
 import { putScreenshot } from '../lib/db'
+import { computeATR, fetchHistoricalBars, fetchQuote, fetchUpcomingEarnings, type UpcomingEarnings } from '../lib/marketData'
 import { useTrades } from '../contexts/TradesContext'
 import { Card, Field, PageHeader, inputCls } from '../components/shared'
 
@@ -40,6 +41,12 @@ export default function NewTrade() {
 
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null)
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null)
+
+  const apiKey = loadFmpApiKey()
+  const [liveStatus, setLiveStatus] = useState<'idle' | 'loading' | 'error' | 'done'>('idle')
+  const [livePrice, setLivePrice] = useState<number | null>(null)
+  const [liveAtr, setLiveAtr] = useState<number | null>(null)
+  const [liveEarnings, setLiveEarnings] = useState<UpcomingEarnings | null>(null)
 
   const lockout = getLockoutState(trades, discipline, Number(accountSize) || defaults.accountSize)
 
@@ -115,6 +122,33 @@ export default function NewTrade() {
     setScreenshotPreview(file ? URL.createObjectURL(file) : null)
   }
 
+  async function handleCheckLiveData() {
+    if (!market.trim() || !apiKey.trim()) return
+    setLiveStatus('loading')
+    setLivePrice(null)
+    setLiveAtr(null)
+    setLiveEarnings(null)
+
+    const [quote, bars, earnings] = await Promise.all([
+      fetchQuote(market.trim(), apiKey),
+      fetchHistoricalBars(market.trim(), apiKey),
+      fetchUpcomingEarnings(market.trim(), apiKey, discipline.earningsWarningDays + 1),
+    ])
+
+    if (!quote && !bars) {
+      setLiveStatus('error')
+      return
+    }
+
+    if (quote) setLivePrice(quote.price)
+    if (bars) {
+      const atr = computeATR(bars)
+      setLiveAtr(atr)
+    }
+    if (earnings && earnings.daysAway <= discipline.earningsWarningDays) setLiveEarnings(earnings)
+    setLiveStatus('done')
+  }
+
   const atrSuggestedStop =
     entry && atrValue && Number(atrValue) > 0
       ? direction === 'long'
@@ -150,6 +184,71 @@ export default function NewTrade() {
           <Field label="Market / symbol">
             <input className={inputCls} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="e.g. EURUSD, AAPL" />
           </Field>
+
+          {apiKey.trim() ? (
+            <div>
+              <button
+                type="button"
+                onClick={handleCheckLiveData}
+                disabled={!market.trim() || liveStatus === 'loading'}
+                className="text-xs font-medium opacity-50 underline underline-offset-2 disabled:opacity-20"
+              >
+                {liveStatus === 'loading' ? 'Checking…' : 'Check live price, volatility & earnings'}
+              </button>
+
+              {liveStatus === 'error' && (
+                <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                  Couldn't fetch data for "{market.trim()}" — check the symbol or your API key in Settings.
+                </p>
+              )}
+
+              {liveStatus === 'done' && (
+                <div className="mt-2 rounded-xl bg-black/5 dark:bg-white/10 p-3 space-y-2 text-sm">
+                  {livePrice != null && (
+                    <div className="flex items-center justify-between">
+                      <span>
+                        Current price: <span className="font-bold tabular-nums">{livePrice}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEntry(String(livePrice))}
+                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                      >
+                        Use as entry
+                      </button>
+                    </div>
+                  )}
+                  {liveAtr != null && (
+                    <div className="flex items-center justify-between">
+                      <span>
+                        Recent volatility (14d ATR): <span className="font-bold tabular-nums">{liveAtr.toFixed(4)}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAtrValue(String(liveAtr))
+                          setShowStopHelper(true)
+                        }}
+                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                      >
+                        Use for stop
+                      </button>
+                    </div>
+                  )}
+                  {liveEarnings && (
+                    <p className="viz-root text-xs font-medium" style={{ color: 'var(--status-critical)' }}>
+                      ⚠ Earnings for {liveEarnings.symbol} in {liveEarnings.daysAway} day{liveEarnings.daysAway === 1 ? '' : 's'} (
+                      {liveEarnings.date}) — consider waiting.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs opacity-40">
+              Add a free API key in Settings to check live price, volatility, and upcoming earnings for this symbol.
+            </p>
+          )}
 
           <div className="flex rounded-xl bg-black/5 dark:bg-white/10 p-1">
             {(['long', 'short'] as Direction[]).map((d) => (

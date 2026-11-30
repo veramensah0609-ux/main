@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { loadDisciplineSettings, saveDisciplineSettings, type DisciplineSettings } from '../lib/settings'
+import { loadDisciplineSettings, loadFmpApiKey, saveDisciplineSettings, saveFmpApiKey, type DisciplineSettings } from '../lib/settings'
 import { Card, Field, PageHeader, inputCls } from '../components/shared'
 
 export default function Settings() {
   const [settings, setSettings] = useState<DisciplineSettings>(loadDisciplineSettings())
+  const [apiKey, setApiKey] = useState(loadFmpApiKey())
   const [saved, setSaved] = useState(false)
 
   function update<K extends keyof DisciplineSettings>(key: K, value: string) {
@@ -13,6 +14,7 @@ export default function Settings() {
 
   function handleSave() {
     saveDisciplineSettings(settings)
+    saveFmpApiKey(apiKey)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -48,6 +50,41 @@ export default function Settings() {
               inputMode="decimal"
               value={settings.atrMultiplier}
               onChange={(e) => update('atrMultiplier', e.target.value)}
+            />
+          </Field>
+        </Card>
+
+        <Card className="p-4 space-y-4">
+          <h2 className="text-sm font-bold">Market data &amp; news</h2>
+          <p className="text-xs opacity-50 -mt-2">
+            Your own free API key from{' '}
+            <a href="https://site.financialmodelingprep.com" target="_blank" rel="noreferrer" className="underline">
+              financialmodelingprep.com
+            </a>
+            . Stored only in this browser and sent directly to their API — never to us. Powers the live price/volatility
+            lookup on New Trade and the earnings-date warning. Note: earnings events only — full macro calendar (CPI, NFP,
+            FOMC) needs a paid plan.
+          </p>
+          <Field label="API key">
+            <input
+              className={inputCls}
+              type="password"
+              autoComplete="off"
+              value={apiKey}
+              onChange={(e) => {
+                setApiKey(e.target.value)
+                setSaved(false)
+              }}
+              placeholder="Paste your API key"
+            />
+          </Field>
+          <Field label="Warn if earnings are within this many days">
+            <input
+              className={inputCls}
+              type="number"
+              inputMode="numeric"
+              value={settings.earningsWarningDays}
+              onChange={(e) => update('earningsWarningDays', e.target.value)}
             />
           </Field>
         </Card>

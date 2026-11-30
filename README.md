@@ -42,9 +42,6 @@ npm run dev
 - **Screenshot attach**: attach, replace, or remove one chart screenshot per trade, stored locally in IndexedDB.
 - **Weekly review page**: best and worst trade (by R-multiple) for the current Mon–Sun week, plus a saved "lesson learned" note — linked from the Dashboard.
 - **Real-money graduation check**: a Dashboard card showing pass/fail against trades logged, average R, rules-followed %, and max drawdown (all targets configurable in Settings), with an overall Ready / Not yet banner.
-
-## Not built yet
-
-**Economic calendar / news alerts** (the rest of Phase 4's item 12): blocked on picking and verifying a market-data API with a genuine free tier for economic events — current candidates (Finnhub, Financial Modeling Prep) have ambiguous or paid-gated calendar endpoints, so this needs a verified key before wiring it up.
+- **Live price, volatility & earnings check** (New Trade): bring your own free [Financial Modeling Prep](https://site.financialmodelingprep.com) API key (Settings → Market data & news — stored only in your browser, sent directly to their API, never to us) to fetch the current price (one tap to use as entry), a real 14-day ATR computed from actual historical highs/lows (one tap to feed into the stop-suggestion helper), and an "earnings in N days" warning for the symbol you typed. Note: this is earnings-date coverage only — a full macro economic calendar (CPI, NFP, FOMC) needs a paid FMP plan, so that part of the original news-alert idea isn't built.
 
 Build these incrementally — Phase 1 alone is enough to start using for position sizing and journaling discipline; Phase 2 is what tells you if your trading actually works; Phase 3 is what stops you from blowing it up on a bad day.

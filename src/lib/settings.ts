@@ -35,6 +35,7 @@ export interface DisciplineSettings {
   graduationTradesTarget: number
   graduationDrawdownLimitPercent: number
   atrMultiplier: number
+  earningsWarningDays: number
 }
 
 const disciplineFallback: DisciplineSettings = {
@@ -44,6 +45,7 @@ const disciplineFallback: DisciplineSettings = {
   graduationTradesTarget: 100,
   graduationDrawdownLimitPercent: 10,
   atrMultiplier: 1.5,
+  earningsWarningDays: 3,
 }
 
 export function loadDisciplineSettings(): DisciplineSettings {
@@ -83,6 +85,24 @@ export function saveWeeklyLesson(weekStartISO: string, text: string): void {
     const map = raw ? (JSON.parse(raw) as Record<string, string>) : {}
     map[weekStartISO] = text
     localStorage.setItem(WEEKLY_LESSONS_KEY, JSON.stringify(map))
+  } catch {
+    // ignore storage errors (private mode, quota)
+  }
+}
+
+const FMP_API_KEY_STORAGE = 'trade-journal:fmp-api-key'
+
+export function loadFmpApiKey(): string {
+  try {
+    return localStorage.getItem(FMP_API_KEY_STORAGE) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveFmpApiKey(key: string): void {
+  try {
+    localStorage.setItem(FMP_API_KEY_STORAGE, key.trim())
   } catch {
     // ignore storage errors (private mode, quota)
   }
