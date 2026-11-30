@@ -4,17 +4,31 @@ function fmtDate(d: Date): string {
   return d.toISOString().slice(0, 10)
 }
 
-async function get(path: string, apiKey: string): Promise<unknown | null> {
-  if (!apiKey.trim()) return null
+export type FetchResult<T> = { ok: true; data: T } | { ok: false; reason: string }
+
+async function get(path: string, apiKey: string): Promise<FetchResult<unknown>> {
+  if (!apiKey.trim()) return { ok: false, reason: 'No API key saved — add one in Settings and tap Save.' }
+  let res: Response
   try {
-    const res = await fetch(`${BASE}${path}`, { headers: { apikey: apiKey } })
-    if (!res.ok) return null
-    const data = await res.json()
-    if (data && typeof data === 'object' && 'Error Message' in data) return null
-    return data
+    res = await fetch(`${BASE}${path}`, { headers: { apikey: apiKey } })
   } catch {
-    return null
+    return { ok: false, reason: "Network error — couldn't reach the API. Check your connection." }
   }
+
+  let body: unknown
+  try {
+    body = await res.json()
+  } catch {
+    return { ok: false, reason: `Unexpected response (HTTP ${res.status}).` }
+  }
+
+  if (body && typeof body === 'object' && 'Error Message' in body) {
+    return { ok: false, reason: String((body as { 'Error Message': unknown })['Error Message']) }
+  }
+  if (!res.ok) {
+    return { ok: false, reason: `Request failed (HTTP ${res.status}).` }
+  }
+  return { ok: true, data: body }
 }
 
 export interface LiveQuote {
@@ -22,10 +36,14 @@ export interface LiveQuote {
   price: number
 }
 
-export async function fetchQuote(symbol: string, apiKey: string): Promise<LiveQuote | null> {
-  const data = await get(`/quote?symbol=${encodeURIComponent(symbol)}`, apiKey)
-  if (!Array.isArray(data) || data.length === 0 || typeof data[0].price !== 'number') return null
-  return { symbol: data[0].symbol, price: data[0].price }
+export async function fetchQuote(symbol: string, apiKey: string): Promise<FetchResult<LiveQuote>> {
+  const result = await get(`/quote?symbol=${encodeURIComponent(symbol)}`, apiKey)
+  if (!result.ok) return result
+  const data = result.data
+  if (!Array.isArray(data) || data.length === 0 || typeof data[0].price !== 'number') {
+    return { ok: false, reason: `No quote found for "${symbol}" — check the symbol.` }
+  }
+  return { ok: true, data: { symbol: data[0].symbol, price: data[0].price } }
 }
 
 export interface HistoricalBar {
@@ -35,18 +53,20 @@ export interface HistoricalBar {
   close: number
 }
 
-export async function fetchHistoricalBars(symbol: string, apiKey: string, days = 30): Promise<HistoricalBar[] | null> {
+export async function fetchHistoricalBars(symbol: string, apiKey: string, days = 30): Promise<FetchResult<HistoricalBar[]>> {
   const to = new Date()
   const from = new Date(to.getTime() - days * 24 * 3600 * 1000)
-  const data = await get(
+  const result = await get(
     `/historical-price-eod/full?symbol=${encodeURIComponent(symbol)}&from=${fmtDate(from)}&to=${fmtDate(to)}`,
     apiKey,
   )
-  if (!Array.isArray(data)) return null
+  if (!result.ok) return result
+  const data = result.data
+  if (!Array.isArray(data)) return { ok: false, reason: `No price history found for "${symbol}".` }
   const bars = data
     .filter((d): d is { date: string; high: number; low: number; close: number } => typeof d?.high === 'number' && typeof d?.low === 'number')
     .map((d) => ({ date: d.date, high: d.high, low: d.low, close: d.close }))
-  return bars.sort((a, b) => a.date.localeCompare(b.date))
+  return { ok: true, data: bars.sort((a, b) => a.date.localeCompare(b.date)) }
 }
 
 export function computeATR(bars: HistoricalBar[], period = 14): number | null {
@@ -68,13 +88,15 @@ export interface UpcomingEarnings {
   daysAway: number
 }
 
-export async function fetchUpcomingEarnings(symbol: string, apiKey: string, daysAhead = 14): Promise<UpcomingEarnings | null> {
+export async function fetchUpcomingEarnings(symbol: string, apiKey: string, daysAhead = 14): Promise<FetchResult<UpcomingEarnings | null>> {
   const from = new Date()
   const to = new Date(from.getTime() + daysAhead * 24 * 3600 * 1000)
-  const data = await get(`/earnings-calendar?from=${fmtDate(from)}&to=${fmtDate(to)}`, apiKey)
-  if (!Array.isArray(data)) return null
+  const result = await get(`/earnings-calendar?from=${fmtDate(from)}&to=${fmtDate(to)}`, apiKey)
+  if (!result.ok) return result
+  const data = result.data
+  if (!Array.isArray(data)) return { ok: true, data: null }
   const match = data.find((e) => typeof e?.symbol === 'string' && e.symbol.toUpperCase() === symbol.toUpperCase())
-  if (!match) return null
+  if (!match) return { ok: true, data: null }
   const daysAway = Math.round((new Date(match.date).getTime() - from.getTime()) / (24 * 3600 * 1000))
-  return { symbol: match.symbol, date: match.date, daysAway }
+  return { ok: true, data: { symbol: match.symbol, date: match.date, daysAway } }
 }

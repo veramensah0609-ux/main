@@ -44,6 +44,7 @@ export default function NewTrade() {
 
   const apiKey = loadFmpApiKey()
   const [liveStatus, setLiveStatus] = useState<'idle' | 'loading' | 'error' | 'done'>('idle')
+  const [liveError, setLiveError] = useState('')
   const [livePrice, setLivePrice] = useState<number | null>(null)
   const [liveAtr, setLiveAtr] = useState<number | null>(null)
   const [liveEarnings, setLiveEarnings] = useState<UpcomingEarnings | null>(null)
@@ -125,6 +126,7 @@ export default function NewTrade() {
   async function handleCheckLiveData() {
     if (!market.trim() || !apiKey.trim()) return
     setLiveStatus('loading')
+    setLiveError('')
     setLivePrice(null)
     setLiveAtr(null)
     setLiveEarnings(null)
@@ -135,17 +137,15 @@ export default function NewTrade() {
       fetchUpcomingEarnings(market.trim(), apiKey, discipline.earningsWarningDays + 1),
     ])
 
-    if (!quote && !bars) {
+    if (!quote.ok && !bars.ok) {
       setLiveStatus('error')
+      setLiveError(quote.reason)
       return
     }
 
-    if (quote) setLivePrice(quote.price)
-    if (bars) {
-      const atr = computeATR(bars)
-      setLiveAtr(atr)
-    }
-    if (earnings && earnings.daysAway <= discipline.earningsWarningDays) setLiveEarnings(earnings)
+    if (quote.ok) setLivePrice(quote.data.price)
+    if (bars.ok) setLiveAtr(computeATR(bars.data))
+    if (earnings.ok && earnings.data && earnings.data.daysAway <= discipline.earningsWarningDays) setLiveEarnings(earnings.data)
     setLiveStatus('done')
   }
 
@@ -203,11 +203,7 @@ export default function NewTrade() {
                 {liveStatus === 'loading' ? 'Checking…' : "Get this symbol's live price & typical daily move"}
               </button>
 
-              {liveStatus === 'error' && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                  Couldn't fetch data for "{market.trim()}" — check the symbol or your API key in Settings.
-                </p>
-              )}
+              {liveStatus === 'error' && <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">{liveError}</p>}
 
               {liveStatus === 'done' && (
                 <div className="mt-2 rounded-xl bg-black/5 dark:bg-white/10 p-3 space-y-2 text-sm">
