@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { loadDisciplineSettings, loadFmpApiKey, saveDisciplineSettings, saveFmpApiKey, type DisciplineSettings } from '../lib/settings'
 import { Card, Field, PageHeader, inputCls } from '../components/shared'
 
@@ -21,7 +22,15 @@ export default function Settings() {
 
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Your discipline rules and graduation targets" />
+      <PageHeader
+        title="Settings"
+        subtitle="Your discipline rules and graduation targets"
+        right={
+          <Link to="/glossary" className="text-xs font-semibold underline underline-offset-2 opacity-70 pt-1.5">
+            Glossary
+          </Link>
+        }
+      />
       <div className="px-4 space-y-4">
         <Card className="p-4 space-y-4">
           <h2 className="text-sm font-bold">Discipline protections</h2>

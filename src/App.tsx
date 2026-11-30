@@ -8,6 +8,7 @@ import NewTrade from './pages/NewTrade'
 import TradeDetail from './pages/TradeDetail'
 import Settings from './pages/Settings'
 import WeeklyReview from './pages/WeeklyReview'
+import Glossary from './pages/Glossary'
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/trade/:id" element={<TradeDetail />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/weekly-review" element={<WeeklyReview />} />
+            <Route path="/glossary" element={<Glossary />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

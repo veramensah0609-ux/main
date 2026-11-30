@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { ChecklistAnswers, Direction, Emotion, Session, Trade } from '../lib/types'
 import { EMOTIONS, SESSIONS, TIMEFRAMES } from '../lib/types'
 import { calcPositionSize } from '../lib/calc'
@@ -178,7 +178,14 @@ export default function NewTrade() {
 
   return (
     <div>
-      <PageHeader title="New trade" />
+      <PageHeader
+        title="New trade"
+        right={
+          <Link to="/glossary" className="text-xs font-semibold underline underline-offset-2 opacity-70 pt-1.5">
+            Glossary
+          </Link>
+        }
+      />
       <div className="px-4 space-y-4">
         <Card className="p-4 space-y-4">
           <Field label="Market / symbol">

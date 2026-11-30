@@ -42,6 +42,23 @@ npm run dev
 - **Screenshot attach**: attach, replace, or remove one chart screenshot per trade, stored locally in IndexedDB.
 - **Weekly review page**: best and worst trade (by R-multiple) for the current Mon–Sun week, plus a saved "lesson learned" note — linked from the Dashboard.
 - **Real-money graduation check**: a Dashboard card showing pass/fail against trades logged, average R, rules-followed %, and max drawdown (all targets configurable in Settings), with an overall Ready / Not yet banner.
-- **Live price, volatility & earnings check** (New Trade): bring your own free [Financial Modeling Prep](https://site.financialmodelingprep.com) API key (Settings → Market data & news — stored only in your browser, sent directly to their API, never to us) to fetch the current price (one tap to use as entry), a real 14-day ATR computed from actual historical highs/lows (one tap to feed into the stop-suggestion helper), and an "earnings in N days" warning for the symbol you typed. Note: this is earnings-date coverage only — a full macro economic calendar (CPI, NFP, FOMC) needs a paid FMP plan, so that part of the original news-alert idea isn't built.
+- **Live price, volatility & earnings check** (New Trade and Calculator): bring your own free [Financial Modeling Prep](https://site.financialmodelingprep.com) API key (Settings → Market data & news — stored only in your browser, sent directly to their API, never to us) to fetch the current price (one tap to use as entry), a real 14-day ATR computed from actual historical highs/lows (one tap to feed into the stop-suggestion helper), and an "earnings in N days" warning for the symbol you typed. Note: this is earnings-date coverage only — a full macro economic calendar (CPI, NFP, FOMC) needs a paid FMP plan, so that part of the original news-alert idea isn't built.
+- **Glossary**: a searchable page explaining every trading term the app uses (stop-loss, R-multiple, ATR, profit factor, drawdown, session, etc.) in plain English, linked from Calculator, New Trade, and Settings.
+
+## Known gaps / honest limitations
+
+- **Spread** isn't tracked separately from fees — there's one generic "fees" field per trade, not a forex-style bid/ask spread cost. Ask if you want it split out.
+- **Full macro economic calendar** (CPI, NFP, FOMC) isn't built — confirmed paid-only on Financial Modeling Prep's free tier; only earnings-date warnings are live.
+- **No cross-device sync.** Everything is local to one browser (IndexedDB/localStorage) — using this on your phone and a laptop gives you two separate, unrelated journals. No export/import or backup exists yet, so clearing site data or switching devices loses your history.
+- **No manual light/dark toggle** — it only follows your system setting.
+- **The pre-trade checklist's 4 questions are fixed**, not customizable per-trader.
+- **Journal has no filtering/search** — fine for dozens of trades, will get unwieldy at hundreds.
+
+## Recommended next additions
+
+- **Export/backup** (CSV or JSON download, and an import) — the single biggest risk right now given everything is local-only.
+- **Spread as its own field**, separate from fees, for forex traders specifically.
+- **Journal filtering** by tag/session/emotion/date range once trade volume grows.
+- **Manual theme toggle**, independent of system dark/light mode.
 
 Build these incrementally — Phase 1 alone is enough to start using for position sizing and journaling discipline; Phase 2 is what tells you if your trading actually works; Phase 3 is what stops you from blowing it up on a bad day.

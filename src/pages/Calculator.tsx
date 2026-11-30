@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Direction } from '../lib/types'
 import { calcPositionSize } from '../lib/calc'
 import { loadDefaults, loadDisciplineSettings, loadFmpApiKey, saveDefaults } from '../lib/settings'
@@ -80,7 +81,15 @@ export default function Calculator() {
 
   return (
     <div>
-      <PageHeader title="Calculator" subtitle="Plug in your numbers — this tells you how much to buy, and what you stand to win or lose" />
+      <PageHeader
+        title="Calculator"
+        subtitle="Plug in your numbers — this tells you how much to buy, and what you stand to win or lose"
+        right={
+          <Link to="/glossary" className="text-xs font-semibold underline underline-offset-2 opacity-70 pt-1.5">
+            Glossary
+          </Link>
+        }
+      />
       <div className="px-4 space-y-4">
         <Card className="p-4 space-y-4">
           <h2 className="text-sm font-bold">1. What are you willing to lose?</h2>
