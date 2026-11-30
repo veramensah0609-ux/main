@@ -1,0 +1,13 @@
+{
+  "name": "Trade Journal",
+  "short_name": "Journal",
+  "description": "Position sizing, trade journal, and discipline checklist.",
+  "theme_color": "#16a34a",
+  "background_color": "#0a0a0a",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
