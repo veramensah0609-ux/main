@@ -6,9 +6,10 @@ import { calcPositionSize } from '../lib/calc'
 import { loadDefaults, loadDisciplineSettings, loadFmpApiKey, saveDefaults } from '../lib/settings'
 import { getLockoutState } from '../lib/stats'
 import { putScreenshot } from '../lib/db'
-import { computeATR, fetchHistoricalBars, fetchQuote, fetchUpcomingEarnings, type UpcomingEarnings } from '../lib/marketData'
+import { computeATR, fetchHistoricalBars, fetchQuote, fetchUpcomingEarnings, type HistoricalBar, type UpcomingEarnings } from '../lib/marketData'
 import { useTrades } from '../contexts/TradesContext'
 import { Card, Field, PageHeader, inputCls } from '../components/shared'
+import PriceChart from '../components/PriceChart'
 
 const MAX_RISK_PERCENT = 1
 const SETUP_SUGGESTIONS = ['Breakout', 'Pullback', 'Reversal', 'Range', 'Trend-follow', 'News']
@@ -47,6 +48,7 @@ export default function NewTrade() {
   const [liveError, setLiveError] = useState('')
   const [livePrice, setLivePrice] = useState<number | null>(null)
   const [liveAtr, setLiveAtr] = useState<number | null>(null)
+  const [liveBars, setLiveBars] = useState<HistoricalBar[] | null>(null)
   const [liveEarnings, setLiveEarnings] = useState<UpcomingEarnings | null>(null)
 
   const lockout = getLockoutState(trades, discipline, Number(accountSize) || defaults.accountSize)
@@ -129,6 +131,7 @@ export default function NewTrade() {
     setLiveError('')
     setLivePrice(null)
     setLiveAtr(null)
+    setLiveBars(null)
     setLiveEarnings(null)
 
     const [quote, bars, earnings] = await Promise.all([
@@ -144,7 +147,10 @@ export default function NewTrade() {
     }
 
     if (quote.ok) setLivePrice(quote.data.price)
-    if (bars.ok) setLiveAtr(computeATR(bars.data))
+    if (bars.ok) {
+      setLiveAtr(computeATR(bars.data))
+      setLiveBars(bars.data)
+    }
     if (earnings.ok && earnings.data && earnings.data.daysAway <= discipline.earningsWarningDays) setLiveEarnings(earnings.data)
     setLiveStatus('done')
   }
@@ -244,6 +250,18 @@ export default function NewTrade() {
                       {liveEarnings.date}) — consider waiting.
                     </p>
                   )}
+                </div>
+              )}
+
+              {liveBars && liveBars.length > 0 && (
+                <div className="mt-3 rounded-xl bg-black/5 dark:bg-white/10 p-3">
+                  <PriceChart
+                    bars={liveBars}
+                    entry={Number(entry) || undefined}
+                    stop={Number(stop) || undefined}
+                    target={result.valid ? result.target : undefined}
+                    direction={direction}
+                  />
                 </div>
               )}
             </div>

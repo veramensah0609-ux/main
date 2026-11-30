@@ -48,6 +48,7 @@ export async function fetchQuote(symbol: string, apiKey: string): Promise<FetchR
 
 export interface HistoricalBar {
   date: string
+  open: number
   high: number
   low: number
   close: number
@@ -64,8 +65,11 @@ export async function fetchHistoricalBars(symbol: string, apiKey: string, days =
   const data = result.data
   if (!Array.isArray(data)) return { ok: false, reason: `No price history found for "${symbol}".` }
   const bars = data
-    .filter((d): d is { date: string; high: number; low: number; close: number } => typeof d?.high === 'number' && typeof d?.low === 'number')
-    .map((d) => ({ date: d.date, high: d.high, low: d.low, close: d.close }))
+    .filter(
+      (d): d is { date: string; open: number; high: number; low: number; close: number } =>
+        typeof d?.high === 'number' && typeof d?.low === 'number' && typeof d?.open === 'number',
+    )
+    .map((d) => ({ date: d.date, open: d.open, high: d.high, low: d.low, close: d.close }))
   return { ok: true, data: bars.sort((a, b) => a.date.localeCompare(b.date)) }
 }
 

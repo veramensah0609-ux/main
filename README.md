@@ -44,6 +44,7 @@ npm run dev
 - **Real-money graduation check**: a Dashboard card showing pass/fail against trades logged, average R, rules-followed %, and max drawdown (all targets configurable in Settings), with an overall Ready / Not yet banner.
 - **Live price, volatility & earnings check** (New Trade and Calculator): bring your own free [Financial Modeling Prep](https://site.financialmodelingprep.com) API key (Settings → Market data & news — stored only in your browser, sent directly to their API, never to us) to fetch the current price (one tap to use as entry), a real 14-day ATR computed from actual historical highs/lows (one tap to feed into the stop-suggestion helper), and an "earnings in N days" warning for the symbol you typed. Note: this is earnings-date coverage only — a full macro economic calendar (CPI, NFP, FOMC) needs a paid FMP plan, so that part of the original news-alert idea isn't built.
 - **Glossary**: a searchable page explaining every trading term the app uses (stop-loss, R-multiple, ATR, profit factor, drawdown, session, etc.) in plain English, linked from Calculator, New Trade, and Settings.
+- **Live price chart** (Calculator and New Trade): the live-data check now also draws a candlestick chart of the last ~30 daily bars, with your entry/stop/target drawn on it as dashed reference lines — so stop placement is checked against real price action (recent highs/lows) instead of typed blind into an empty field. Hover a candle for its open/high/low/close.
 
 ## Known gaps / honest limitations
 
@@ -57,8 +58,13 @@ npm run dev
 ## Recommended next additions
 
 - **Export/backup** (CSV or JSON download, and an import) — the single biggest risk right now given everything is local-only.
+- **Live tracking on open trades**: current price vs. your logged entry/stop/target for trades still open, so the app is useful during a trade, not just before and after.
+- **Watchlist**: save symbols you check often instead of retyping them.
+- **Practice/paper-trading mode**: run the full workflow without it counting as a real trade, tagged separately in stats, for learning the app risk-free.
 - **Spread as its own field**, separate from fees, for forex traders specifically.
 - **Journal filtering** by tag/session/emotion/date range once trade volume grows.
 - **Manual theme toggle**, independent of system dark/light mode.
+
+What this app deliberately will not do: tell you what or when to trade (buy/sell signals, auto-generated setups). That crosses from a tool into financial advice, which isn't something to hand a learning trader.
 
 Build these incrementally — Phase 1 alone is enough to start using for position sizing and journaling discipline; Phase 2 is what tells you if your trading actually works; Phase 3 is what stops you from blowing it up on a bad day.
