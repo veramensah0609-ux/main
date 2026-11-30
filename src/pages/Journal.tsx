@@ -35,10 +35,17 @@ export default function Journal() {
                 </span>
                 <span className="font-semibold tabular-nums">
                   {trade.status === 'closed' && trade.pnl != null
-                    ? `${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)}`
+                    ? `${trade.pnl >= 0 ? '+' : ''}$${trade.pnl.toFixed(2)}${trade.rMultiple != null ? ` (${trade.rMultiple >= 0 ? '+' : ''}${trade.rMultiple.toFixed(1)}R)` : ''}`
                     : `Risk $${trade.dollarRisk.toFixed(2)}`}
                 </span>
               </div>
+              {(trade.setupTag || trade.session || trade.timeframe) && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {trade.setupTag && <Badge>{trade.setupTag}</Badge>}
+                  {trade.session && <Badge>{trade.session.toUpperCase()}</Badge>}
+                  {trade.timeframe && <Badge>{trade.timeframe}</Badge>}
+                </div>
+              )}
               {trade.note && <p className="text-sm opacity-60 mt-2 line-clamp-2">{trade.note}</p>}
             </Card>
           </Link>

@@ -75,6 +75,14 @@ export default function TradeDetail() {
             )}
           </div>
 
+          {(trade.setupTag || trade.session || trade.timeframe) && (
+            <div className="flex flex-wrap gap-1.5">
+              {trade.setupTag && <Badge>{trade.setupTag}</Badge>}
+              {trade.session && <Badge>{trade.session.toUpperCase()}</Badge>}
+              {trade.timeframe && <Badge>{trade.timeframe}</Badge>}
+            </div>
+          )}
+
           <Detail label="Entry" value={trade.entry} />
           <Detail label="Stop" value={trade.stop} />
           <Detail label="Target" value={trade.target} />

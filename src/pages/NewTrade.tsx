@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { ChecklistAnswers, Direction, Trade } from '../lib/types'
+import type { ChecklistAnswers, Direction, Session, Trade } from '../lib/types'
+import { SESSIONS, TIMEFRAMES } from '../lib/types'
 import { calcPositionSize } from '../lib/calc'
 import { loadDefaults, saveDefaults } from '../lib/settings'
 import { useTrades } from '../contexts/TradesContext'
 import { Card, Field, PageHeader, inputCls } from '../components/shared'
 
 const MAX_RISK_PERCENT = 1
+const SETUP_SUGGESTIONS = ['Breakout', 'Pullback', 'Reversal', 'Range', 'Trend-follow', 'News']
 
 export default function NewTrade() {
   const navigate = useNavigate()
@@ -21,6 +23,9 @@ export default function NewTrade() {
   const [entry, setEntry] = useState('')
   const [stop, setStop] = useState('')
   const [note, setNote] = useState('')
+  const [setupTag, setSetupTag] = useState('')
+  const [session, setSession] = useState<Session | null>(null)
+  const [timeframe, setTimeframe] = useState<string | null>(null)
   const [checklist, setChecklist] = useState<ChecklistAnswers>({ trendChecked: false, stopSet: false, noNewsSoon: false })
   const [saving, setSaving] = useState(false)
 
@@ -64,6 +69,9 @@ export default function NewTrade() {
       dollarRisk: result.shares * result.perUnitRisk,
       note: note.trim(),
       checklist,
+      setupTag: setupTag.trim() || null,
+      session,
+      timeframe,
       status: 'open',
       result: null,
       exitPrice: null,
@@ -148,6 +156,52 @@ export default function NewTrade() {
           </Field>
         </Card>
 
+        <Card className="p-4 space-y-4">
+          <h2 className="text-sm font-bold">Tags</h2>
+
+          <Field label="Setup">
+            <input
+              className={inputCls}
+              value={setupTag}
+              onChange={(e) => setSetupTag(e.target.value)}
+              placeholder="e.g. Breakout"
+              list="setup-suggestions"
+            />
+            <datalist id="setup-suggestions">
+              {SETUP_SUGGESTIONS.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {SETUP_SUGGESTIONS.map((s) => (
+                <Chip key={s} active={setupTag === s} onClick={() => setSetupTag(s)}>
+                  {s}
+                </Chip>
+              ))}
+            </div>
+          </Field>
+
+          <Field label="Session">
+            <div className="flex flex-wrap gap-1.5">
+              {SESSIONS.map((s) => (
+                <Chip key={s.value} active={session === s.value} onClick={() => setSession(session === s.value ? null : s.value)}>
+                  {s.label}
+                </Chip>
+              ))}
+            </div>
+          </Field>
+
+          <Field label="Timeframe">
+            <div className="flex flex-wrap gap-1.5">
+              {TIMEFRAMES.map((tf) => (
+                <Chip key={tf} active={timeframe === tf} onClick={() => setTimeframe(timeframe === tf ? null : tf)}>
+                  {tf}
+                </Chip>
+              ))}
+            </div>
+          </Field>
+        </Card>
+
         <Card className="p-4 space-y-3">
           <h2 className="text-sm font-bold">Pre-trade checklist</h2>
           <p className="text-xs opacity-50 -mt-1">All four must be true to save this trade.</p>
@@ -179,6 +233,20 @@ export default function NewTrade() {
         </button>
       </div>
     </div>
+  )
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
+        active ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900' : 'bg-black/5 dark:bg-white/10 opacity-60'
+      }`}
+    >
+      {children}
+    </button>
   )
 }
 

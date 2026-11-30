@@ -50,3 +50,26 @@ input[type='number']::-webkit-inner-spin-button {
   background: rgba(128, 128, 128, 0.35);
   border-radius: 999px;
 }
+
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;
+  --gridline: #e7e7e7;
+  --baseline: #c2c2c2;
+  --status-good: #0aac23;
+  --status-critical: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --gridline: #303030;
+    --baseline: #474747;
+  }
+}

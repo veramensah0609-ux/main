@@ -53,3 +53,34 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
   }
   return <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${tones[tone]}`}>{children}</span>
 }
+
+export function StatTile({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'critical' }) {
+  return (
+    <Card className="p-3.5 viz-root">
+      <div className="text-xs opacity-50 mb-1">{label}</div>
+      <div
+        className="text-xl font-semibold tabular-nums"
+        style={tone === 'good' ? { color: 'var(--status-good)' } : tone === 'critical' ? { color: 'var(--status-critical)' } : undefined}
+      >
+        {value}
+      </div>
+    </Card>
+  )
+}
+
+export function MeterRow({ label, pct, caption }: { label: string; pct: number; caption: string }) {
+  const clamped = Math.max(0, Math.min(100, pct))
+  return (
+    <div className="viz-root">
+      <div className="flex items-center justify-between text-sm mb-1.5">
+        <span className="font-medium">{label}</span>
+        <span className="tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+          {caption}
+        </span>
+      </div>
+      <div className="h-2 rounded-full overflow-hidden" style={{ background: 'color-mix(in srgb, var(--series-1) 20%, transparent)' }}>
+        <div className="h-full rounded-full" style={{ width: `${clamped}%`, background: 'var(--series-1)' }} />
+      </div>
+    </div>
+  )
+}

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { TradesProvider } from './contexts/TradesContext'
 import Layout from './components/Layout'
+import Dashboard from './pages/Dashboard'
 import Journal from './pages/Journal'
 import Calculator from './pages/Calculator'
 import NewTrade from './pages/NewTrade'
@@ -12,7 +13,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<Journal />} />
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/journal" element={<Journal />} />
             <Route path="/calculator" element={<Calculator />} />
             <Route path="/new" element={<NewTrade />} />
             <Route path="/trade/:id" element={<TradeDetail />} />

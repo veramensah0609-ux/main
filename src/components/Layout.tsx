@@ -1,7 +1,8 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 const navItems = [
-  { to: '/', label: 'Journal', icon: JournalIcon },
+  { to: '/', label: 'Dashboard', icon: DashboardIcon },
+  { to: '/journal', label: 'Journal', icon: JournalIcon },
   { to: '/calculator', label: 'Calculator', icon: CalcIcon },
 ]
 
@@ -43,6 +44,14 @@ export default function Layout() {
   )
 }
 
+function DashboardIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 17 9 11l4 4 8-8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15 5h6v6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 function JournalIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
