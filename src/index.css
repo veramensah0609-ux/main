@@ -27,9 +27,11 @@ body {
   overscroll-behavior: none;
 }
 
-.dark body {
-  background: #0a0a0a;
-  color: #ededed;
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #0a0a0a;
+    color: #ededed;
+  }
 }
 
 * {

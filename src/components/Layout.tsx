@@ -11,18 +11,18 @@ export default function Layout() {
   const navigate = useNavigate()
 
   return (
-    <div className="min-h-dvh pb-28">
+    <div className="min-h-dvh pb-40">
       <Outlet />
 
       <button
         onClick={() => navigate('/new')}
-        className="fixed right-4 bottom-20 z-30 h-14 w-14 rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/40 flex items-center justify-center text-2xl active:scale-95 transition"
+        className="fixed right-4 bottom-[9.5rem] z-30 h-14 w-14 rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/40 flex items-center justify-center text-2xl active:scale-95 transition"
         aria-label="New trade"
       >
         +
       </button>
 
-      <nav className="fixed bottom-0 inset-x-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-[4.5rem] inset-x-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="flex items-stretch max-w-lg mx-auto rounded-[28px] bg-white/90 dark:bg-neutral-900/90 backdrop-blur border border-black/5 dark:border-white/10 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.15)] px-1">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
